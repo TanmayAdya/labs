@@ -22,7 +22,8 @@ if _d not in _sys.path:
 import neo_lab
 
 # -- Constants --------------------------------------------------------------
-S_MIN         = 100
+WHITE_S_MAX   = 70
+WHITE_V_MIN   = 180
 MIN_PIXELS    = 200
 FORWARD_PITCH = 0.10     # slow forward speed so roll can keep up on curves
 MAX_ROLL      = 0.20     # lateral centering on the near part of the line
@@ -51,7 +52,8 @@ def update(drone):
     dt = drone.get_delta_time()
     _timer += dt
     image = drone.camera.get_downward_image()
-    mask = neo_lab.saturated_mask(image, S_MIN) > 0
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    mask = (hsv[:, :, 1] < WHITE_S_MAX) & (hsv[:, :, 2] > WHITE_V_MIN)
     points = np.argwhere(mask)
     if len(points) < MIN_PIXELS:
         drone.flight.stop()                 # line out of view -> hover

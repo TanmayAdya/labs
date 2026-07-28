@@ -52,7 +52,18 @@ def update(drone):
     #
     # The tags only decode up close, so send a small forward pitch (SEARCH_PITCH) each
     # frame until detect_gate returns a Gate; then stop, print .count and .ids, finish.
-
+    image = drone.camera.get_color_image()
+    gate = neo_lab.detect_gate(image)
+    if gate is not None:
+        drone.flight.stop()
+        print(f"[Step 1] Detected {gate.count} gate tag(s): ids={gate.ids}")
+        _done = True
+    elif _timer >= SEARCH_TIMEOUT:
+        drone.flight.stop()
+        print("[Step 1] No gate markers decoded within the time limit")
+        _done = True
+    else:
+        drone.flight.send_pcmd(SEARCH_PITCH, 0, 0, 0)
     ###### END PUT CODE HERE #########
     ##################################
     return _done

@@ -51,6 +51,20 @@ def update(drone):
     #
     # Send SEARCH_PITCH forward each frame until detect_gate returns a Gate, then stop and
     # print .tag_px. Give up after SEARCH_TIMEOUT seconds.
+    image = drone.camera.get_color_image()
+    gate = neo_lab.detect_gate(image)
+    if gate is not None:
+        drone.flight.stop()
+        print(f"[Step 1] Gate tag size = {gate.tag_px:.0f} px ({gate.count} tags)")
+        _done = True
+    elif _timer >= SEARCH_TIMEOUT:
+        drone.flight.stop()
+        print("No gate found in time")
+        _done = True
+    else:
+        drone.flight.send_pcmd(SEARCH_PITCH, 0.0, 0.0, 0.0)
+        print("")
+
 
     ###### END PUT CODE HERE #########
     ##################################

@@ -69,7 +69,34 @@ def update(drone):
     # and set _last_mag to their average pixel displacement. Remember the frame for next
     # time. Finish at HOVER_TIME, printing _last_mag. See the README (Key terms) and the
     # OpenCV sparse optical-flow functions.
+    drone.flight.send_pcmd(PROBE_SPEED, 0.0, 0.0, 0.0)
+    _timer += drone.get_delta_time()
+    _frame += 1
+    if _frame % SKIP == 0:
+        image = drone.camera.get_downward_image()
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        if _prev_gray is None or _prev_pts is None or len(_prev_pts) < MIN_PTS:
+            _prev_pts = cv2.goodFeaturesToTrack(gray, mask=None, **FEATURE_PARAMS)
+        else:
+            next_pts, status, err = cv2.calcOpticalFlowPyrLK(_prev_gray, gray, _prev_pts, None, **LK_PARAMS)
 
+            if next_pts is not None and status is not None:
+                found = status.flatten() == 1
+                good_new = next_pts[found].reshape(-1, 2)
+                good_old = _prev_pts[found].reshape(-1, 2)
+
+            if len(good_new) > 0:
+                displacements = good_new - good_old
+                _last_mag = np.mean(np.linalg.norm(displacements, axis=1))
+
+            _prev_pts = good_new.reshape(-1, 1, 2)
+
+        _prev_gray = gray
+    
+    if _timer >= HOVER_TIME:
+        drone.flight.stop()
+        print(f"Optical flow magnitude = {_last_mag:.3f} px/frame")
+        _done = True
     ###### END PUT CODE HERE #########
     ##################################
     return _done

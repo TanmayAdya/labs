@@ -67,21 +67,26 @@ def update(drone):
     image = drone.camera.get_downward_image()
     mask = neo_lab.saturated_mask(image, S_MIN)
     points = np.argwhere(mask)
+    dt = drone.flight.get_delta_time()
+    _timer += dt
     if len(points) < MIN_PIXELS:
         drone.flight.stop()
-        _lost += 1.0 / drone.camera.fps
-        if _lost >= LOST_TIME:
-            _done = True
+        _lost += dt
     else:
         _lost = 0.0
         rows = points[:, 0]
-        cols = points[:, 1]
         split_row = rows.min() + (rows.max() - rows.min()) * LOOKAHEAD_FRAC
-        far_cols = cols[rows < split_row]
-        near_cols = cols[rows >= split_row]
-        yaw_error = uav_utils.clamp(np.mean(far_cols) - IMAGE_CENTER, -MAX_YAW, MAX_YAW)
-        roll_error = uav_utils.clamp(np.mean(near_cols) - IMAGE_CENTER, -MAX_ROLL, MAX_ROLL)
+        far = points[rows <= split_row, 1]
+        near = points[rows > split_row, 1]
+        far_cols = (far if len(far) > 0 else points)[:, 1].mean()
+        near_cols = (near if len(near) > 0 else points)[:, 1].mean()
+        yaw_error = uav_utils.clamp((far_cols - IMAGE_CENTER) / IMAGE_CENTER * MAX_YAW, -MAX_YAW, MAX_YAW)
+        roll_error = uav_utils.clamp((near_cols - IMAGE_CENTER) / IMAGE_CENTER * MAX_ROLL, -MAX_ROLL, MAX_ROLL)
         drone.flight.send_pcmd(FORWARD_PITCH, roll_error, yaw_error, 0.0)
+    if _lost >= LOST_TIME or _timer >= MAX_FOLLOW:
+        drone.flight.stop()
+        print("Finished following the line.")
+        _done = True
     ###### END PUT CODE HERE #########
     ##################################
     return _done

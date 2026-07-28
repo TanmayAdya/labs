@@ -51,7 +51,18 @@ def update(drone):
     #
     # Send a small forward pitch (SEARCH_PITCH) each frame until detect_gate returns a
     # Gate; then stop, print its center and span, and finish.
-
+    image = drone.camera.get_color_image()
+    gate = neo_lab.detect_gate(image)
+    if gate is not None:
+        drone.flight.stop()
+        print(f"[Step 2] Detected gate: center=({gate.cx:.1f}, {gate.cy:.1f}), span={gate.span:.1f} px, count={gate.count}")
+        _done = True
+    elif _timer >= SEARCH_TIMEOUT:
+        drone.flight.stop()
+        print("[Step 2] No gate detected after timeout.")
+        _done = True
+    else:
+        drone.flight.send_pcmd(SEARCH_PITCH, 0.0, 0.0, 0.0)
     ###### END PUT CODE HERE #########
     ##################################
     return _done

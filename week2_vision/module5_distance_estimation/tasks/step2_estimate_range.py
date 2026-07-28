@@ -54,7 +54,20 @@ def update(drone):
     # No gate -> creep forward (SEARCH_PITCH) until tags resolve. With a gate, invert the
     # Module 1 projection: distance = FOCAL_PX * REAL_TAG_SIZE / tag_px. Yaw to keep .cx on
     # COL_CENTER and add APPROACH_PITCH forward. Stop and finish once distance <= STOP_DIST.
-
+    image = drone.camera.get_color_image()
+    gate = neo_lab.detect_gate(image)
+    if gate is None:
+        drone.flight.send_pcmd(SEARCH_PITCH, 0.0, 0.0, 0.0)
+    else:
+        distance = FOCAL_PX * REAL_TAG_SIZE / gate.tag_px
+        error = (gate.cx - COL_CENTER) / COL_CENTER
+        yaw = uav_utils.clamp(error * MAX_YAW, -MAX_YAW, MAX_YAW)
+        if distance <= STOP_DIST:
+            drone.flight.stop()
+            print(f"[Step 2] Reached gate, distance ~ {distance:.2f} m")
+            _done = True
+        else:
+            drone.flight.send_pcmd(APPROACH_PITCH, 0.0, yaw, 0.0)
     ###### END PUT CODE HERE #########
     ##################################
     return _done

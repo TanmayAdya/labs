@@ -22,7 +22,8 @@ if _d not in _sys.path:
 import neo_lab
 
 # -- Constants --------------------------------------------------------------
-S_MIN         = 100
+WHITE_S_MAX   = 70
+WHITE_V_MIN   = 180
 MIN_PIXELS    = 200
 ADVANCE_PITCH = 0.15      # fly forward off the spawn pad to reach the line
 ADVANCE_TIME  = 8.0       # seconds of forward flight before fitting
@@ -56,7 +57,8 @@ def update(drone):
         return False
     drone.flight.stop()
     image = drone.camera.get_downward_image()
-    mask = neo_lab.saturated_mask(image, S_MIN) > 0
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    mask = (hsv[:, :, 1] < WHITE_S_MAX) & (hsv[:, :, 2] > WHITE_V_MIN)
     points = np.argwhere(mask)             # array of (row, col)
     if len(points) < MIN_PIXELS:
         return False                        # not enough line in view yet

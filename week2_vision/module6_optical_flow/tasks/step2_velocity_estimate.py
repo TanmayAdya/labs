@@ -76,7 +76,46 @@ def update(drone):
     # then reset _interval. Watch the signs so the estimate moves the same direction as the
     # true velocity (one image axis may be flipped). Finish at RUN_TIME, printing the estimate
     # vs. true velocity. See the README (Key terms).
+    drone.flight.send_pcmd(PROBE_SPEED, 0.0, 0.0, 0.0)
+    dt = drone.get_delta_time()
+    _timer += dt
+    _interval += dt
+    _frame += 1
+    if _frame % SKIP == 0:
+        image = drone.camera.get_downward_image()
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        if _prev_gray is None or _prev_pts is None or len(_prev_pts) < MIN_PTS:
+            _prev_pts = cv2.goodFeaturesToTrack(gray, mask=None, **FEATURE_PARAMS)
+        else:
+            next_pts, status, err = cv2.calcOpticalFlowPyrLK(_prev_gray, gray, _prev_pts, None, **LK_PARAMS)
 
+            if next_pts is not None and status is not None:
+                found = status.flatten() == 1
+                good_new = next_pts[found].reshape(-1, 2)
+                good_old = _prev_pts[found].reshape(-1, 2)
+
+                if len(good_new) > 0:
+                    displacements = good_new - good_old
+                    mean_dx = float(displacements[:, 0].mean())
+                    mean_dy = float(displacements[:, 1].mean())
+                    height = max(neo_lab.height(drone), 0.1)
+                    mpp = 2.0 * height * HFOV_TAN / IMAGE_WIDTH
+                    dx = -mean_dx * mpp / _interval
+                    dy = -mean_dy * mpp / _interval
+                    _last_est = (dx, dy)
+                    dx, dy, dz = drone.physics.get_linear_velocity()
+
+                    true_vx = float(dx)
+                    true_vz = float(dz)
+                    _last_true = (true_vx, true_vz)
+                _prev_pts = good_new.reshape(-1, 1, 2)
+        _prev_gray = gray
+        _interval = 0.0
+
+    if _timer >= RUN_TIME:
+        drone.flight.stop()
+        _done = True
+        print(f"Estimate Veloc (x,z): x = {_last_est[0]:.2f} z = {_last_est[1]:.2f} True Veloc: x = {_last_true[0]:.2f} z = {_last_true[1]:.2f}")
     ###### END PUT CODE HERE #########
     ##################################
     return _done

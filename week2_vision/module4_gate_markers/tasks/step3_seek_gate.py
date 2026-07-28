@@ -56,7 +56,20 @@ def update(drone):
     # only decode up close. With a gate, .cx vs COL_CENTER gives a yaw error; only add
     # forward pitch once it is centered (within CENTER_TOL). Finish only when centered
     # AND .tag_px reaches TARGET_TAG_PX.
-
+    image = drone.camera.get_color_image()
+    gate = neo_lab.detect_gate(image)
+    if gate is None:
+        drone.flight.send_pcmd(SEARCH_PITCH, 0.0, SEARCH_YAW, 0.0)
+    else:
+        yaw_error = (gate.cx - COL_CENTER) / COL_CENTER
+        yaw_cmd = uav_utils.clamp(yaw_error * MAX_YAW, -MAX_YAW, MAX_YAW)
+        if abs(gate.cx - COL_CENTER) <= CENTER_TOL:
+            pitch_cmd = APPROACH_PITCH
+        drone.flight.send_pcmd(pitch_cmd, 0.0, yaw_cmd, 0)
+        if abs(gate.cx - COL_CENTER) <= CENTER_TOL and gate.tag_px >= TARGET_TAG_PX:
+            drone.flight.stop()
+            print(f"[Step 3] Reached gate: {gate.count} tag(s), ids={gate.ids}")
+            _done = True
     ###### END PUT CODE HERE #########
     ##################################
     return _done
