@@ -61,7 +61,26 @@ def update(drone):
     # each position error becomes a target speed (gain KP_POS), height held by
     # neo_lab.altitude_hold_velocity, all three sent with send_velocity. When within WP_TOL
     # of the corner on both axes, advance _wp += 1.
-
+    vx, vy, vz = drone.physics.get_linear_velocity()
+    dt = drone.get_delta_time()
+    _timer += dt
+    _x += vx * dt
+    _z += vz * dt
+    if (_wp) >= len(WAYPOINTS):
+        drone.flight.stop()
+        print("Complete")
+        _done = True
+    else:
+        target_right, target_fwd = WAYPOINTS[_wp]
+        error_right = target_right - _x
+        error_fwd = target_fwd - _z
+        v_right = KP_POS * error_right
+        v_fwd = KP_POS * error_fwd
+        v_up = neo_lab.altitude_hold_velocity(drone, TARGET_HEIGHT)
+        neo_lab.send_velocity(drone, v_right, v_up, v_fwd)
+        if error_right < WP_TOL and error_fwd < WP_TOL:
+            print(f"[Step 1] reached corner {_wp}: ({target_right:.1f}, {target_fwd:.1f})")
+            _wp += 1
     ###### END PUT CODE HERE #########
     ##################################
     return _done

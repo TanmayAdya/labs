@@ -62,7 +62,26 @@ def update(drone):
     # the real-drone speed cap for you, so you don't clamp it yourself. Hold height with
     # neo_lab.altitude_hold_velocity. Command all three with send_velocity. Finish when both
     # horizontal errors are under POS_TOL and speed is under SETTLE_SPEED for HOLD_TIME.
-
+    vx, vy, vz = drone.physics.get_linear_velocity()
+    dt = drone.get_delta_time()
+    _timer += dt
+    _x += vx * dt
+    _z += vz * dt
+    error_right = TARGET_RIGHT - _x
+    error_fwd = TARGET_FWD - _z
+    v_right = KP_POS * error_right
+    v_fwd = KP_POS * error_fwd
+    v_up = neo_lab.altitude_hold_velocity(drone, TARGET_HEIGHT)
+    neo_lab.send_velocity(drone, v_right, v_up, v_fwd)
+    speed = (vx ** 2 + vz ** 2) ** 0.5
+    if abs(error_right) < POS_TOL and abs(error_fwd) < POS_TOL and speed < SETTLE_SPEED:
+        _hold += dt
+    else:
+        _hold = 0.0
+    if _hold >= HOLD_TIME:
+        drone.flight.stop()
+        print(f"[Step 2] Arrived: right={_x:.2f} forward={_z:.2f} m")
+        _done = True
     ###### END PUT CODE HERE #########
     ##################################
     return _done

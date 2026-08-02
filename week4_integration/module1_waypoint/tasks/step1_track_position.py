@@ -51,7 +51,17 @@ def update(drone):
     # vz=forward) and integrate the horizontal components into (_x, _z) each frame. Nudge
     # diagonally with PROBE_PITCH/PROBE_ROLL so the drone moves. After REPORT_TIME, stop,
     # print the position (use neo_lab.height(drone) for the up axis), and set _done.
-
+    vx, vy, vz = drone.physics.get_linear_velocity()
+    dt = drone.get_delta_time()
+    _timer += dt
+    _x += vx * dt
+    _z += vz * dt
+    drone.flight.send_pcmd(PROBE_PITCH, PROBE_ROLL, 0.0, 0.0)
+    if _timer >= REPORT_TIME:
+        drone.flight.stop()
+        print(f"[Step 1] position right={_x:.2f}  up={neo_lab.height(drone):.2f}  "
+                      f"forward={_z:.2f} m")
+        _done = True
     ###### END PUT CODE HERE #########
     ##################################
     return _done

@@ -35,7 +35,7 @@ def saturated_mask(image, s_min=100):
 
 
 # ── Gate markers (ArUco) ─────────────────────────────────────────────────────────────
-# Each gate carries four DICT_6X6_250 tags, one per corner. The neon strips share the
+# Each gate carries four DICT_5X5_250 tags, one per corner. The neon strips share the
 # sky's blue hue, so color cannot separate a gate from the background; the tags can.
 
 # One visible tag gives only a gate corner; scale its side up to a rough full-gate span.
@@ -46,7 +46,7 @@ _gate_dict = None
 def _gate_aruco_dict():
     global _gate_dict
     if _gate_dict is None:
-        _gate_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_6X6_250)
+        _gate_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_250)
     return _gate_dict
 
 
@@ -80,7 +80,7 @@ def _tag_side(quad):
 
 
 def detect_gate(image):
-    """Locate a gate by its DICT_6X6_250 corner tags on the forward camera. Returns a
+    """Locate a gate by its DICT_5X5_250 corner tags on the forward camera. Returns a
     Gate, or None when no tag is decoded. The center is the mean of the visible tags:
     exact with all four, approximate with fewer."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
